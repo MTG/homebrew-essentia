@@ -42,6 +42,11 @@ class Essentia < Formula
   end
 
   def install
+    # src/examples/wscript has an unused `import distutils.sysconfig`, and distutils
+    # was removed in Python 3.12. audit_result: false keeps --HEAD working once
+    # upstream drops the line.
+    inreplace "src/examples/wscript", /^import distutils\.sysconfig\n/, "", audit_result: false
+
     # TagLib 2.x headers require C++17 (Essentia defaults to -std=c++14).
     build_flags = %W[
       --mode=release
