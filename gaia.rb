@@ -36,6 +36,10 @@ class Gaia < Formula
     build_venv.pip_install resource("setuptools")
     waf_python = buildpath/"build-venv/bin/python"
 
+    # Install the bindings into the keg, not HOMEBREW_PREFIX (not writable during the build).
+    site_packages = Language::Python.site_packages(python3)
+    ENV["PYTHONDIR"] = ENV["PYTHONARCHDIR"] = (prefix/site_packages).to_s
+
     system waf_python, "waf", "configure", "--with-python-bindings", "--prefix=#{prefix}"
     system waf_python, "waf"
     system waf_python, "waf", "install"
@@ -44,7 +48,6 @@ class Gaia < Formula
     # (`Language::Python.setup_install_args`, used previously, was removed from Homebrew.)
     venv = virtualenv_create(libexec, python3)
     venv.pip_install resource("pyyaml")
-    site_packages = Language::Python.site_packages(python3)
     (prefix/site_packages/"homebrew-gaia.pth").write "import site; site.addsitedir('#{venv.site_packages}')\n"
   end
 
