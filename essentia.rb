@@ -67,6 +67,11 @@ class Essentia < Formula
 
     # Build the Python extension against the library we just installed.
     ENV.prepend_path "PKG_CONFIG_PATH", lib/"pkgconfig"
+    # Without this, waf asks Homebrew's Python for its site-packages and gets
+    # HOMEBREW_PREFIX/lib/pythonX.Y/site-packages, which is outside the keg and
+    # not writable during the build. Install into the keg; `brew link` exposes it.
+    site_packages = Language::Python.site_packages(python3)
+    ENV["PYTHONDIR"] = ENV["PYTHONARCHDIR"] = (prefix/site_packages).to_s
     system python3, "waf", "configure", "--mode=release", "--std=c++17", "--only-python", "--prefix=#{prefix}"
     system python3, "waf"
     system python3, "waf", "install"
@@ -76,7 +81,6 @@ class Essentia < Formula
     # (`Language::Python.setup_install_args`, used previously, was removed from Homebrew.)
     venv = virtualenv_create(libexec, python3)
     venv.pip_install resources
-    site_packages = Language::Python.site_packages(python3)
     (prefix/site_packages/"homebrew-essentia.pth").write "import site; site.addsitedir('#{venv.site_packages}')\n"
   end
 
